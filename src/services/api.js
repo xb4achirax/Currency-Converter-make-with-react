@@ -1,4 +1,5 @@
 const BASEURL = "https://api.frankfurter.dev/v2";
+import { startDays } from "./ranges";
 
 async function GetJSON (url) {
     const res = await fetch(url);
@@ -26,7 +27,6 @@ async function fetchPair([base, quote]) {
 async function fetchRate (base, quote) {
     const RateUrl = `${BASEURL}/rate/${base}/${quote}`;
     const data = await GetJSON(RateUrl);
-    console.log(data);
     return data.rate;
 }
 
@@ -44,4 +44,21 @@ async function fetchCurrencies() {
     .sort((a, b) => a.code.localeCompare(b.code));
 }
 
-export default {fetchPair, fetchCurrencies, fetchRate}
+async function fetchSeries(base,quote, {days, group}) {
+    const params= URLSearchParams({
+        from: startDays(days),
+        base,
+        quotes: quote
+    })
+
+    if (group) params.set('group', group);
+    seriesUrl = `${BASEURL}/rates/${params}`    
+    const data = await GetJSON(seriesUrl);
+    console.log('this is the data that youre looking for', data);
+    
+    return data
+    .map((r) => ({date:r.date, rate:r.rate}))
+    .sort((a,b) => a.date.localeCompare(b.date))
+}
+
+export default {fetchPair, fetchCurrencies, fetchRate, fetchSeries}

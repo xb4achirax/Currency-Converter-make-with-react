@@ -1,5 +1,5 @@
 import { useState } from "react"
-
+import HistoryPanel from "./HistoryPanel";
 
 
 export default function MarketPanel({from, to}) {
@@ -18,13 +18,14 @@ export default function MarketPanel({from, to}) {
                         aria-selected={tab === t}
                         className={tab === t ? 'tab tab--active' : 'tab'}
                         role="tab"
-                        onClick={setTab(t)}>
+                        onClick={() => setTab(t)}>
                             {t}
-                        </button>  
-                        )
-                        
+                        </button>
+                        )  
                     })
                 }
+
+            {tab === 'HISTORY' && <HistoryPanel from={from} to={to}/>}
                 
             </div>
         </section>   
