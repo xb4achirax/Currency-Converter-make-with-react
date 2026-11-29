@@ -45,20 +45,50 @@ async function fetchCurrencies() {
 }
 
 async function fetchSeries(base,quote, {days, group}) {
-    const params= URLSearchParams({
+    const params = new URLSearchParams({
         from: startDays(days),
         base,
-        quotes: quote
-    })
+        quotes  : quote
+    });
 
     if (group) params.set('group', group);
-    seriesUrl = `${BASEURL}/rates/${params}`    
+    const seriesUrl = `${BASEURL}/rates?${params}`    
     const data = await GetJSON(seriesUrl);
-    console.log('this is the data that youre looking for', data);
     
     return data
     .map((r) => ({date:r.date, rate:r.rate}))
     .sort((a,b) => a.date.localeCompare(b.date))
 }
 
-export default {fetchPair, fetchCurrencies, fetchRate, fetchSeries}
+async function fetchRates(base, quotes, daysback = 7) {
+
+    const isodate = startDays(daysback);
+
+    const params = new URLSearchParams({
+        base,
+        quotes : quotes.join(","),
+        from: isodate
+    })
+    const RatesUrl = `${BASEURL}/rates?${params}`;
+    const rawData = await GetJSON(RatesUrl);
+    console.log(rawData)
+
+    function buildCompareRows(rows) {
+        const groups = {};
+
+        for (const r of rows) {
+            groups[r.quote] ??= [];
+            groups[r.quote].push(r);
+        }
+        return Object.entries(groups).map(([quote, list]) => {
+            list.sort((a, b) => a.date.localeCompare(b.date));
+            const latest = list.at(-1).rate;
+            const prev = list.at(-2)?.rate ?? latest;
+            const change = ((latest - prev) / prev) * 100;
+            return { quote, rate: latest, change };
+        });
+    };
+    return buildCompareRows(rawData);
+}
+
+export default {fetchPair, fetchCurrencies, fetchRate, fetchSeries, fetchRates}
